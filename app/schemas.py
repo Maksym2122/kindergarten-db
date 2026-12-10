@@ -183,7 +183,10 @@ class PaymentCreate(BaseModel):
     )
     method: str = Field(min_length=1, max_length=20)
 
-
+    @field_validator("period")
+    @classmethod
+    def normalize_period(cls, value: date) -> date:
+        return value.replace(day=1)
 class PaymentResponse(PaymentCreate):
     model_config = ConfigDict(from_attributes=True)
 

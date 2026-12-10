@@ -110,7 +110,7 @@ insert('meal_rates', ['age_category_id', 'daily_rate', 'valid_from'], meal_rates
 workdays = {9: [], 10: [], 11: []}
 day = date(2026, 9, 1)
 while day <= date(2026, 11, 30):
-    if day.weekday() < 5 and day != date(2026, 10, 1):
+    if day.weekday() < 5 and day != date(2026, 10, 14):
         workdays[day.month].append(day)
     day += timedelta(days=1)
 fixed_attendance = {(1, 9): (17, 4, 1), (1, 10): (16, 4, 1), (1, 11): (18, 1, 2), (30, 9): (21, 0, 1), (30, 10): (19, 1, 1), (30, 11): (19, 0, 2), (75, 9): (18, 1, 3), (75, 10): (16, 4, 1), (75, 11): (17, 1, 3)}
@@ -150,7 +150,7 @@ for cid in child_groups:
         monthly.append((cid, date(2026, month, 1), ''.join(statuses)))
         for day, status in zip(days, statuses):
             attendance.append((cid, day, {'P': 'присутній', 'S': 'хворіє', 'A': 'відсутній'}[status]))
-sql.append("\nWITH calendar AS (\n    SELECT d::date AS day, date_trunc('month',d)::date AS period,\n           row_number() OVER (PARTITION BY date_trunc('month',d) ORDER BY d)::int AS n\n    FROM generate_series(DATE '2026-09-01', DATE '2026-11-30', INTERVAL '1 day') d\n    WHERE extract(isodow FROM d) < 6 AND d::date <> DATE '2026-10-01'\n), marks(child_id, period, codes) AS (VALUES")
+sql.append("\nWITH calendar AS (\n    SELECT d::date AS day, date_trunc('month',d)::date AS period,\n           row_number() OVER (PARTITION BY date_trunc('month',d) ORDER BY d)::int AS n\n    FROM generate_series(DATE '2026-09-01', DATE '2026-11-30', INTERVAL '1 day') d\n    WHERE extract(isodow FROM d) < 6 AND d::date <> DATE '2026-10-14'\n), marks(child_id, period, codes) AS (VALUES")
 for i in range(0, len(monthly), 5):
     sql.append(', '.join((f"({cid}, DATE '{period}', '{codes}')" for cid, period, codes in monthly[i:i + 5])) + (',' if i + 5 < len(monthly) else ''))
 sql.append("), expanded AS (\n    SELECT child_id, day, substr(codes,n,1) AS code\n    FROM marks JOIN calendar USING (period)\n)\nINSERT INTO attendance (child_id, day, status, note)\nSELECT child_id, day,\n    CASE code WHEN 'P' THEN 'присутній' WHEN 'S' THEN 'хворіє' ELSE 'відсутній' END,\n    CASE code WHEN 'S' THEN 'довідка' WHEN 'A' THEN 'за заявою батьків' END\nFROM expanded;")

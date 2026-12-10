@@ -6,7 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Child, Payment
+from app.models import Child, Payment, GroupStaff
 from app.schemas import (
     PaymentCreate,
     PaymentResponse,
@@ -39,6 +39,18 @@ def get_monthly_fee(
             status_code=404,
             detail="Дитину не знайдено"
         )
+
+    if user.role == "вихователь":
+        allowed = db.query(GroupStaff).filter(
+            GroupStaff.staff_id == user.staff_id,
+            GroupStaff.group_id == child.group_id
+        ).first()
+
+        if allowed is None:
+            raise HTTPException(
+                status_code=403,
+                detail="Доступ лише до закріплених груп"
+            )
 
     period = period.replace(day=1)
 
@@ -113,7 +125,6 @@ def get_payments(
     ).all()
 
 
-
 @router.post(
     "",
     response_model=PaymentResponse,
@@ -134,10 +145,7 @@ def create_payment(
             detail="Дитину не знайдено"
         )
 
-    values = data.model_dump()
-    values["period"] = data.period.replace(day=1)
-
-    payment = Payment(**values)
+    payment = Payment(**data.model_dump())
 
     db.add(payment)
     db.commit()

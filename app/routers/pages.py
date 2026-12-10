@@ -35,7 +35,19 @@ def page_user(request: Request, db: Session):
         return None
 
 
-def get_groups(db):
+def get_groups(db, user=None):
+    if user is not None and user.role == "вихователь":
+        return db.execute(
+            text("""
+                SELECT g.id, g.name
+                FROM groups g
+                JOIN group_staff gs ON gs.group_id = g.id
+                WHERE gs.staff_id = :staff_id
+                ORDER BY g.id
+            """),
+            {"staff_id": user.staff_id}
+        ).mappings().all()
+
     return db.execute(text("""
         SELECT id, name
         FROM groups
@@ -168,6 +180,8 @@ def children_page(
     if user is None:
         return RedirectResponse("/login", status_code=303)
 
+    groups = get_groups(db, user)
+
     sql = """
         SELECT *
         FROM v_children_full
@@ -175,6 +189,25 @@ def children_page(
     """
 
     params = {}
+
+    if user.role == "вихователь":
+        allowed_ids = {g["id"] for g in groups}
+
+        if group_id and group_id not in allowed_ids:
+            raise HTTPException(
+                status_code=403,
+                detail="Доступ лише до закріплених груп"
+            )
+
+        sql += """
+            AND group_id IN (
+                SELECT gs.group_id
+                FROM group_staff gs
+                WHERE gs.staff_id = :staff_id
+            )
+        """
+
+        params["staff_id"] = user.staff_id
 
     if group_id:
         sql += " AND group_id = :group_id"
@@ -202,7 +235,7 @@ def children_page(
             "user": user,
             "active": "children",
             "children": children,
-            "groups": get_groups(db),
+            "groups": groups,
             "group_id": group_id,
             "search": search
         }
@@ -221,21 +254,16 @@ def attendance_page(
     if user is None:
         return RedirectResponse("/login", status_code=303)
 
-    if user.role == "вихователь":
-        groups = db.execute(
-            text("""
-                SELECT g.id, g.name
-                FROM groups g
-                JOIN group_staff gs ON gs.group_id = g.id
-                WHERE gs.staff_id = :staff_id
-                ORDER BY g.id
-            """),
-            {"staff_id": user.staff_id}
-        ).mappings().all()
-    else:
-        groups = get_groups(db)
+    groups = get_groups(db, user)
 
     allowed_ids = {g["id"] for g in groups}
+
+    if user.role == "вихователь":
+        if group_id and group_id not in allowed_ids:
+            raise HTTPException(
+                status_code=403,
+                detail="Доступ лише до закріплених груп"
+            )
 
     if group_id not in allowed_ids:
         group_id = groups[0]["id"] if groups else 0

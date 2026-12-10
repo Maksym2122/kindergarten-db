@@ -22,6 +22,14 @@ router = APIRouter(
 )
 
 
+def get_allowed_groups(db, user):
+    rows = db.query(GroupStaff.group_id).filter(
+        GroupStaff.staff_id == user.staff_id
+    ).all()
+
+    return [row[0] for row in rows]
+
+
 @router.get("", response_model=list[AttendanceOut])
 def get_attendance(
     day: date,
@@ -32,6 +40,19 @@ def get_attendance(
     query = db.query(Attendance).join(
         Child, Attendance.child_id == Child.id
     ).filter(Attendance.day == day)
+
+    if user.role == "вихователь":
+        allowed_groups = get_allowed_groups(db, user)
+
+        if group_id is not None and group_id not in allowed_groups:
+            raise HTTPException(
+                status_code=403,
+                detail="Доступ лише до закріплених груп"
+            )
+
+        query = query.filter(
+            Child.group_id.in_(allowed_groups)
+        )
 
     if group_id is not None:
         query = query.filter(Child.group_id == group_id)
@@ -126,6 +147,41 @@ def get_attendance_summary(
     """
 
     params = {"period": period}
+
+    if user.role == "вихователь":
+        allowed_groups = get_allowed_groups(db, user)
+
+        if group_id is not None and group_id not in allowed_groups:
+            raise HTTPException(
+                status_code=403,
+                detail="Доступ лише до закріплених груп"
+            )
+
+        if child_id is not None:
+            child = db.get(Child, child_id)
+
+            if child is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Дитину не знайдено"
+                )
+
+            if child.group_id not in allowed_groups:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Доступ лише до закріплених груп"
+                )
+
+        sql += """
+            AND EXISTS (
+                SELECT 1
+                FROM group_staff gs
+                WHERE gs.group_id = c.group_id
+                AND gs.staff_id = :staff_id
+            )
+        """
+
+        params["staff_id"] = user.staff_id
 
     if child_id is not None:
         sql += " AND v.child_id = :child_id"

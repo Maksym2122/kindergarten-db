@@ -1,10 +1,10 @@
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Child, Parent, ChildParent
+from app.models import Child, Parent, ChildParent, GroupStaff
 from app.schemas import (
     ChildCreate,
     ChildUpdate,
@@ -20,16 +20,43 @@ router = APIRouter(
 )
 
 
+def get_allowed_groups(db, user):
+    rows = db.query(GroupStaff.group_id).filter(
+        GroupStaff.staff_id == user.staff_id
+    ).all()
+
+    return [row[0] for row in rows]
+
+
 @router.get("", response_model=list[ChildOut])
 def get_children(
-    group_id: int | None = None,
-    search: str | None = None,
+    group_id: int | None = Query(
+        None,
+        description="Ідентифікатор групи"
+    ),
+    search: str | None = Query(
+        None,
+        description="Пошук за прізвищем, ім'ям або по батькові"
+    ),
     db: Session = Depends(get_db),
     user=Depends(get_current_user)
 ):
     query = db.query(Child).filter(
         Child.leave_date.is_(None)
     )
+
+    if user.role == "вихователь":
+        allowed_groups = get_allowed_groups(db, user)
+
+        if group_id is not None and group_id not in allowed_groups:
+            raise HTTPException(
+                status_code=403,
+                detail="Доступ лише до закріплених груп"
+            )
+
+        query = query.filter(
+            Child.group_id.in_(allowed_groups)
+        )
 
     if group_id is not None:
         query = query.filter(Child.group_id == group_id)
@@ -64,6 +91,15 @@ def get_child(
             status_code=404,
             detail="Дитину не знайдено"
         )
+
+    if user.role == "вихователь":
+        allowed_groups = get_allowed_groups(db, user)
+
+        if child.group_id not in allowed_groups:
+            raise HTTPException(
+                status_code=403,
+                detail="Доступ лише до закріплених груп"
+            )
 
     return child
 
