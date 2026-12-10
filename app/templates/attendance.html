@@ -1,0 +1,140 @@
+
+{% extends "base.html" %}
+
+{% block title %}Відвідуваність — ЗДО «Веселка»{% endblock %}
+
+{% block content %}
+
+<h1>Відвідуваність</h1>
+
+<form method="get" class="filters">
+
+    <select name="group_id">
+        {% for g in groups %}
+        <option value="{{ g.id }}"
+            {% if g.id == group_id %}selected{% endif %}>
+            {{ g.name }}
+        </option>
+        {% endfor %}
+    </select>
+
+    <input type="date"
+           name="day"
+           value="{{ day.isoformat() }}"
+           required>
+
+    <button type="submit">Показати</button>
+
+</form>
+
+<div id="message"></div>
+
+<table id="attendance-table">
+    <thead>
+        <tr>
+            <th>Дитина</th>
+            <th class="center">Присутній</th>
+            <th class="center">Хворіє</th>
+            <th class="center">Відсутній</th>
+            <th>Примітка</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for c in rows %}
+        <tr data-child-id="{{ c.id }}">
+
+            <td>{{ c.last_name }} {{ c.first_name }}</td>
+
+            {% for status in ['присутній', 'хворіє', 'відсутній'] %}
+            <td class="center">
+                <input type="radio"
+                       name="status_{{ c.id }}"
+                       value="{{ status }}"
+                       {% if (c.status or 'присутній') == status %}
+                           checked
+                       {% endif %}
+                       {% if not can_edit %}disabled{% endif %}>
+            </td>
+            {% endfor %}
+
+            <td>
+                <input type="text"
+                       class="note"
+                       value="{{ c.note or '' }}"
+                       maxlength="200"
+                       {% if not can_edit %}disabled{% endif %}>
+            </td>
+
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% if can_edit and rows %}
+<button id="save-button" class="save-button">
+    Зберегти відмітки
+</button>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+const button = document.getElementById("save-button");
+
+if (button) {
+    button.addEventListener("click", async () => {
+        const message = document.getElementById("message");
+        const marks = [];
+
+        document.querySelectorAll(
+            "#attendance-table tbody tr"
+        ).forEach(row => {
+            marks.push({
+                child_id: Number(row.dataset.childId),
+                status: row.querySelector(
+                    "input[type=radio]:checked"
+                ).value,
+                note: row.querySelector(".note").value || null
+            });
+        });
+
+        button.disabled = true;
+
+        try {
+            const response = await fetch("/api/attendance", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    day: "{{ day.isoformat() }}",
+                    marks: marks
+                })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                message.className = "success";
+                message.textContent = "Відмітки збережено";
+            } else {
+                message.className = "error";
+                message.textContent =
+                    typeof data.detail === "string"
+                    ? data.detail
+                    : "Помилка збереження відміток";
+            }
+        } catch (error) {
+            message.className = "error";
+            message.textContent = "Помилка з'єднання із сервером";
+        } finally {
+            button.disabled = false;
+        }
+    });
+}
+</script>
+
+{% endblock %}

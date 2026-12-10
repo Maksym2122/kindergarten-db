@@ -1,0 +1,63 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}ЗДО «Веселка»{% endblock %}</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', path='style.css') }}">
+</head>
+<body>
+
+<header class="topbar">
+    <a class="brand" href="/">ЗДО «Веселка»</a>
+
+    {% if user %}
+    <nav>
+        <a href="/"
+           class="{{ 'active' if active == 'index' else '' }}">
+            Головна
+        </a>
+
+        <a href="/children"
+           class="{{ 'active' if active == 'children' else '' }}">
+            Діти
+        </a>
+
+        <a href="/attendance"
+           class="{{ 'active' if active == 'attendance' else '' }}">
+            Відвідуваність
+        </a>
+
+        {% if user.role in ['адміністратор', 'бухгалтер'] %}
+        <a href="/debts"
+           class="{{ 'active' if active == 'debts' else '' }}">
+            Заборгованість
+        </a>
+        {% endif %}
+
+        <a href="/docs">API</a>
+    </nav>
+
+    <div class="user-info">
+        {{ user.login }} ({{ user.role }}) ·
+
+        <form action="/logout" method="post" class="logout-form">
+            <button type="submit">Вийти</button>
+        </form>
+    </div>
+    {% endif %}
+</header>
+
+<main class="container">
+    {% block content %}{% endblock %}
+</main>
+
+{% block scripts %}{% endblock %}
+
+</body>
+</html>

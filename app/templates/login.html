@@ -1,0 +1,37 @@
+
+{% extends "base.html" %}
+
+{% block title %}Вхід до системи{% endblock %}
+
+{% block content %}
+
+<div class="login-card">
+    <h2>Вхід до системи</h2>
+
+    {% if error %}
+        <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="/login">
+
+        <label for="login">Логін</label>
+        <input type="text"
+               id="login"
+               name="login"
+               autocomplete="username"
+               required
+               autofocus>
+
+        <label for="password">Пароль</label>
+        <input type="password"
+               id="password"
+               name="password"
+               autocomplete="current-password"
+               required>
+
+        <button type="submit">Увійти</button>
+
+    </form>
+</div>
+
+{% endblock %}

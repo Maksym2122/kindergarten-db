@@ -1,0 +1,81 @@
+
+{% extends "base.html" %}
+
+{% block title %}Головна — ЗДО «Веселка»{% endblock %}
+
+{% block content %}
+
+<h1>Головна</h1>
+
+<div class="stats">
+
+    <div class="stat-card">
+        <strong>{{ children_count }}</strong>
+        <span>дітей у садку</span>
+    </div>
+
+    <div class="stat-card">
+        <strong>{{ groups_count }}</strong>
+        <span>груп</span>
+    </div>
+
+    <div class="stat-card">
+        <strong class="green">{{ present }}</strong>
+        <span>присутні {{ day.strftime('%d.%m.%Y') }}</span>
+    </div>
+
+    <div class="stat-card">
+        <strong class="yellow">{{ sick }}</strong>
+        <span>хворіють</span>
+    </div>
+
+    <div class="stat-card">
+        <strong>{{ free_places }}</strong>
+        <span>вільних місць</span>
+    </div>
+
+</div>
+
+<h2>Заповненість груп</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th>Група</th>
+            <th>Вікова категорія</th>
+            <th>Кімната</th>
+            <th>Місткість</th>
+            <th>Дітей</th>
+            <th>Вільно</th>
+            <th></th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for g in groups %}
+        <tr>
+            <td>
+                <a href="/children?group_id={{ g.id }}">
+                    {{ g.group_name }}
+                </a>
+            </td>
+
+            <td>{{ g.age_category }}</td>
+            <td>{{ g.room }}</td>
+            <td>{{ g.capacity }}</td>
+            <td>{{ g.children_count }}</td>
+            <td>{{ g.free_places }}</td>
+
+            <td>
+                <div class="progress">
+                    <div class="progress-fill"
+                         style="width: {{ g.children_count / g.capacity * 100 }}%">
+                    </div>
+                </div>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}

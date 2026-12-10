@@ -1,0 +1,64 @@
+
+{% extends "base.html" %}
+
+{% block title %}Заборгованість — ЗДО «Веселка»{% endblock %}
+
+{% block content %}
+
+<h1>Заборгованість за {{ period.strftime('%m.%Y') }}</h1>
+
+<form method="get" class="filters">
+
+    <input type="date"
+           name="period"
+           value="{{ period.isoformat() }}"
+           required>
+
+    <button type="submit">Показати</button>
+
+</form>
+
+<p class="muted">
+    Боржників: {{ debts|length }},
+    загальна сума боргу:
+    <strong>{{ "%.2f"|format(total_debt) }} грн</strong>
+</p>
+
+<table>
+    <thead>
+        <tr>
+            <th>Дитина</th>
+            <th>Група</th>
+            <th class="number">Нараховано, грн</th>
+            <th class="number">Сплачено, грн</th>
+            <th class="number">Борг, грн</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for d in debts %}
+        <tr>
+            <td>{{ d.child_name }}</td>
+            <td>{{ d.group_name }}</td>
+
+            <td class="number">
+                {{ "%.2f"|format(d.accrued) }}
+            </td>
+
+            <td class="number">
+                {{ "%.2f"|format(d.paid) }}
+            </td>
+
+            <td class="number debt">
+                {{ "%.2f"|format(d.debt) }}
+            </td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="5">Заборгованість відсутня</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}
