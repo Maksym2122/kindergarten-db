@@ -59,6 +59,9 @@ for i in range(6):
     group_staff.extend([(i + 1, educators[i * 2], 'вихователь'), (i + 1, educators[i * 2 + 1], 'вихователь'), (i + 1, assistants[i], 'помічник вихователя')])
 insert('group_staff', ['group_id', 'staff_id', 'role'], group_staff)
 known_children = {30: ('Поліщук', 'Ангеліна', 'ж'), 27: ('Гончаренко', 'Остап', 'ч'), 65: ('Савченко', 'Святослав', 'ч'), 73: ('Петренко', 'Назар', 'ч'), 81: ('Пономаренко', 'Михайло', 'ч'), 86: ('Марченко', 'Аліса', 'ж'), 92: ('Кравченко', 'Богдан', 'ч'), 100: ('Гаврилюк', 'Остап', 'ч'), 38: ('Бондаренко', 'Олександр', 'ч'), 33: ('Гаврилюк', 'Анна', 'ж'), 32: ('Гончаренко', 'Вероніка', 'ж'), 35: ('Гончаренко', 'Ярина', 'ж'), 36: ('Захарченко', 'Марія', 'ж'), 41: ('Коваленко', 'Злата', 'ж'), 45: ('Кравченко', 'Єва', 'ж'), 42: ('Кравченко', 'Ірина', 'ж'), 48: ('Марченко', 'Катерина', 'ж'), 43: ('Марченко', 'Ярослав', 'ч'), 39: ('Мельник', 'Поліна', 'ж'), 47: ('Мельник', 'Ярина', 'ж')}
+known_children.update({1: ('Бондаренко', 'Мілана', 'ж'), 2: ('Вовк', 'Дарина', 'ж'), 3: ('Гончаренко', 'Захар', 'ч'), 4: ('Костенко', 'Олександр', 'ч'), 5: ('Левченко', 'Вікторія', 'ж'), 6: ('Левченко', 'Роман', 'ч'), 7: ('Левченко', 'Ярослав', 'ч'), 8: ('Лисенко', 'Аліса', 'ж'), 9: ('Литвиненко', 'Марія', 'ж'), 11: ('Олійник', 'Михайло', 'ч'), 10: ('Петренко', 'Артем', 'ч'), 12: ('Романюк', 'Софія', 'ж'), 13: ('Савченко', 'Остап', 'ч')})
+known_contacts = {38: ('2021-09-21', 'Леся', '+380504526995'), 33: ('2022-06-22', 'Світлана', '+380509844201'), 32: ('2022-04-19', 'Марина', '+380502316882'), 35: ('2022-07-31', 'Тетяна', '+380509595052'), 36: ('2022-05-30', 'Вікторія', '+380503383855'), 41: ('2022-06-16', 'Леся', '+380508041453'), 45: ('2021-11-07', 'Катерина', '+380503066673'), 42: ('2021-12-02', 'Анастасія', '+380509905985'), 48: ('2022-07-03', 'Тетяна', '+380504508922'), 43: ('2021-12-12', 'Людмила', '+380504597497'), 39: ('2022-05-20', 'Леся', '+380505666099'), 47: ('2022-05-01', 'Юлія', '+380503941707')}
+known_children[42] = ('Кравченко', 'Ярина', 'ж')
 children = []
 child_groups = {}
 child_id = 1
@@ -72,6 +75,8 @@ for group in groups:
         if child_id in known_children:
             last_name, first_name, gender = known_children[child_id]
         birth_date = date(2026 - age, rng.randint(1, 8), rng.randint(1, 28))
+        if child_id in known_contacts:
+            birth_date = date.fromisoformat(known_contacts[child_id][0])
         patronymic = 'Олександрович' if gender == 'ч' else 'Олександрівна'
         children.append((child_id, last_name, first_name, patronymic, birth_date, gender, group_id, date(2026, 9, 1), None, f'м. Львів, буд. {rng.randint(1, 100)}'))
         child_groups[child_id] = group_id
@@ -88,7 +93,10 @@ for child in children:
         relations.append('батько')
     for relation in relations:
         first_name = rng.choice(female_names if relation == 'мати' else male_names)
-        parents.append((parent_id, last_name, first_name, None, f'+38063000{parent_id:04d}', f'parent{parent_id}@example.com', None))
+        phone = f'+38063000{parent_id:04d}'
+        if relation == 'мати' and cid in known_contacts:
+            _, first_name, phone = known_contacts[cid]
+        parents.append((parent_id, last_name, first_name, None, phone, f'parent{parent_id}@example.com', None))
         child_parent.append((cid, parent_id, relation))
         parent_id += 1
 insert('parents', ['id', 'last_name', 'first_name', 'patronymic', 'phone', 'email', 'workplace'], parents)
@@ -128,8 +136,8 @@ for cid in child_groups:
             a = len(days) - p - h
         counts[key] = [p, h, a]
         fees[key] = p * rate
-sick_ids = [cid for cid in child_groups if counts[cid, 11][1] > 0][:9]
-absent_ids = [cid for cid in child_groups if cid not in sick_ids and counts[cid, 11][2] > 0][:3]
+sick_ids = [2, 10, 12] + [cid for cid in child_groups if cid > 13 and counts[cid, 11][1] > 0][:6]
+absent_ids = [13] + [cid for cid in child_groups if cid > 13 and cid not in sick_ids and counts[cid, 11][2] > 0][:2]
 for cid in child_groups:
     for month, days in workdays.items():
         p, h, a = counts[cid, month]
