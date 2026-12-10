@@ -3,7 +3,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 # Авторизація
@@ -30,25 +30,37 @@ class UserResponse(BaseModel):
 # Діти
 
 class ChildCreate(BaseModel):
-    last_name: str = Field(min_length=1, max_length=50)
-    first_name: str = Field(min_length=1, max_length=50)
+    last_name: str = Field(min_length=2, max_length=50)
+    first_name: str = Field(min_length=2, max_length=50)
     patronymic: str | None = Field(default=None, max_length=50)
-    birth_date: date = Field(
-        gt=date(2015, 1, 1),
-        lt=date.today()
-    )
+    birth_date: date
     gender: Literal["ч", "ж"]
     group_id: int | None = None
     enrollment_date: date = Field(default_factory=date.today)
     address: str | None = Field(default=None, max_length=200)
 
+    @field_validator("birth_date")
+    @classmethod
+    def validate_birth_date(cls, value: date) -> date:
+        if value >= date.today():
+            raise ValueError(
+                "Некоректна дата народження"
+            )
+
+        if value <= date(2015, 1, 1):
+            raise ValueError(
+                "Некоректна дата народження"
+            )
+
+        return value
+
 
 class ChildUpdate(BaseModel):
     last_name: str | None = Field(
-        default=None, min_length=1, max_length=50
+        default=None, min_length=2, max_length=50
     )
     first_name: str | None = Field(
-        default=None, min_length=1, max_length=50
+        default=None, min_length=2, max_length=50
     )
     patronymic: str | None = Field(default=None, max_length=50)
     group_id: int | None = None
@@ -147,6 +159,20 @@ class AttendanceSummaryResponse(BaseModel):
     total_days: int
 
 
+class AttendanceMark(BaseModel):
+    child_id: int
+    status: Literal["присутній", "хворіє", "відсутній"]
+    note: str | None = Field(default=None, max_length=200)
+
+
+class AttendanceBatch(BaseModel):
+    day: date
+    marks: list[AttendanceMark] = Field(min_length=1)
+
+
+AttendanceOut = AttendanceResponse
+
+
 # Оплати
 
 class PaymentCreate(BaseModel):
@@ -178,21 +204,3 @@ class DebtResponse(BaseModel):
     accrued: Decimal
     paid: Decimal
     debt: Decimal
-class AttendanceMark(BaseModel):
-    child_id: int
-    status: Literal["присутній", "хворіє", "відсутній"]
-    note: str | None = Field(default=None, max_length=200)
-
-
-class AttendanceMark(BaseModel):
-    child_id: int
-    status: Literal["присутній", "хворіє", "відсутній"]
-    note: str | None = Field(default=None, max_length=200)
-
-
-class AttendanceBatch(BaseModel):
-    day: date
-    marks: list[AttendanceMark] = Field(min_length=1)
-
-
-AttendanceOut = AttendanceResponse

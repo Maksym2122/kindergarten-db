@@ -113,6 +113,7 @@ def get_payments(
     ).all()
 
 
+
 @router.post(
     "",
     response_model=PaymentResponse,
@@ -133,7 +134,10 @@ def create_payment(
             detail="Дитину не знайдено"
         )
 
-    payment = Payment(**data.model_dump())
+    values = data.model_dump()
+    values["period"] = data.period.replace(day=1)
+
+    payment = Payment(**values)
 
     db.add(payment)
     db.commit()
